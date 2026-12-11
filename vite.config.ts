@@ -47,6 +47,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico,webmanifest}'],
         navigateFallback: base + 'index.html',
+        // License and text files open as themselves, not as the app.
+        navigateFallbackDenylist: [/\.(txt|md)$/],
         cleanupOutdatedCaches: true,
       },
     }),
