@@ -11,8 +11,9 @@ permissions:
   pages: write
   id-token: write
 
+# One queue per branch, so a pull request's checks never cancel a main deploy.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

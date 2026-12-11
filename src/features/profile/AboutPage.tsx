@@ -42,6 +42,13 @@ export default function AboutPage() {
       <h2 className="text-lg font-bold mt-6 mb-2">Training only</h2>
       <p>This is educational software. It is not a substitute for qualified training, manufacturer documentation, or your site's procedures. Never apply anything here to live equipment without authorization. Example values (motor current, overload timing, raw analog ranges) are illustrative. Items marked <Chip tone="warn" className="!min-h-5.5 !text-2xs">check your manual</Chip> vary by platform, model or version.</p>
       <p>Certificates, exam scores and the readiness assessment are records of your own practice. {PRACTICE_RECORD}</p>
+      <h2 className="text-lg font-bold mt-6 mb-2">Terms of use</h2>
+      <ul className="pl-5 list-disc space-y-1.5">
+        <li>Free, for education only. Provided as-is, with no warranty of any kind; use at your own risk.</li>
+        <li>Do not use it to plan or perform work on real equipment.</li>
+        <li>The code is open source under the MIT License.</li>
+        <li>Governed by the laws of the State of Texas.</li>
+      </ul>
       <p className="text-sm text-muted">Terms and policy text here are templates until reviewed by an attorney.</p>
 
       <h2 className="text-lg font-bold mt-6 mb-2">Trademarks</h2>
@@ -50,7 +57,7 @@ export default function AboutPage() {
       <h2 className="text-lg font-bold mt-6 mb-2">Credits & licenses</h2>
       <ul className="pl-5 list-disc space-y-1.5 text-sm">
         <li>Inter and Montserrat fonts — SIL Open Font License 1.1 (<a href={`${BASE}fonts/Inter-OFL.txt`}>Inter</a>, <a href={`${BASE}fonts/Montserrat-OFL.txt`}>Montserrat</a>), self-hosted.</li>
-        <li>Built with React, Vite, Tailwind CSS, Framer Motion, Zustand and idb-keyval (MIT / Apache-2.0 licensed open-source projects).</li>
+        <li>Built with React, three.js, React Three Fiber, drei, Vite, Tailwind CSS, Zustand and idb-keyval (MIT, ISC, BSD and Apache-2.0 licensed open-source projects). <a href={`${BASE}licenses/third-party.md`}>Full license notices</a>.</li>
         <li>App icon, CM monogram and all diagrams: original artwork by Caylor Made Technologies. Sounds are generated on device.</li>
       </ul>
       <p className="text-sm text-muted mt-4">Source: <a href={BUSINESS.github} target="_blank" rel="noopener noreferrer">GitHub</a> · Version {__APP_VERSION__} · <a href={href('styleguide')}>Styleguide</a></p>
