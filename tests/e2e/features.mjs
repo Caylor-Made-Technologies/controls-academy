@@ -780,7 +780,7 @@ await check('Review: due questions appear, answer, finish', async () => {
     await page.getByText('Apprentice').waitFor();
     await page.locator('input[type=file]').setInputFiles(backup);
     const sheet = page.getByRole('dialog');
-    await sheet.getByText('In the file').waitFor();
+    await sheet.getByRole('columnheader', { name: 'In the file' }).waitFor();
     await axe(page, 'restore preview');
     await sheet.getByRole('button', { name: 'Restore' }).click();
     await page.getByText('Progress restored.').waitFor();
@@ -1198,6 +1198,8 @@ await check('Reference: cheat sheets filter to one sheet and a day-one checklist
   const all = await page.locator('.cheat-sheet').count();
   expect(all >= 6, `all sheets shown (${all})`);
   await page.getByRole('group', { name: 'Which sheet' }).getByRole('button', { name: '4–20 mA math' }).click();
+  // The chip changes the address; the list follows on the hashchange.
+  await page.waitForFunction(() => document.querySelectorAll('.cheat-sheet').length === 1, null, { timeout: 5000 }).catch(() => {});
   expect((await page.locator('.cheat-sheet').count()) === 1, 'one sheet after filtering');
   expect(page.url().includes('cheats?s=analog'), 'the chosen sheet is kept in the address, so a reload keeps it');
   // 4–20 mA calculator: the sheet's own example, 0–150 psi at 50 psi → 9.333 mA.

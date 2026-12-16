@@ -18,7 +18,10 @@ const CALC: Partial<Record<string, ComponentType>> = { analog: LoopCalc, ohms: O
 export default function CheatPage() {
   const s = useQueryParam('s');
   const only = s && SHEETS.some((x) => x.id === s) ? s : 'all';
-  const setOnly = (id: string) => window.location.replace(href(id === 'all' ? 'reference/cheats' : `reference/cheats?s=${encodeURIComponent(id)}`));
+  const setOnly = (id: string) => {
+    window.history.replaceState(window.history.state, '', href(id === 'all' ? 'reference/cheats' : `reference/cheats?s=${encodeURIComponent(id)}`));
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  };
   const shown = only === 'all' ? SHEETS : SHEETS.filter((s) => s.id === only);
   return (
     <div className="cheats">
