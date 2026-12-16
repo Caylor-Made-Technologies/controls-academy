@@ -704,6 +704,11 @@ await check('Search: Ctrl+K and phone search button find lessons, terms, instruc
   await m.page.getByRole('combobox', { name: 'Search' }).fill('siemens');
   await m.page.getByRole('option', { name: /^Siemens/ }).first().click();
   await m.page.waitForSelector('h1:has-text("Siemens")');
+  // A symptom typed on a phone, without the apostrophe, finds the troubleshooting flowchart.
+  await m.page.getByRole('button', { name: /Search lessons/ }).click();
+  await m.page.getByRole('combobox', { name: 'Search' }).fill('motor wont start');
+  await m.page.getByRole('option', { name: /Motor won't start/ }).first().click();
+  await m.page.waitForSelector('main#main h1:has-text("Motor won\'t start")');
   await m.ctx.close();
 });
 
@@ -759,17 +764,33 @@ await check('Review: due questions appear, answer, finish', async () => {
     await page.getByText('Jump back in').waitFor();
   });
   let backup = '';
-  await check('Profile: export progress, erase, import restores', async () => {
+  await check('Profile: export a backup, erase, import shows a preview, restores, and the restore can be undone', async () => {
     await go(page, 'profile');
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export progress' }).click()]);
+    await page.getByTestId('last-backup').getByText('No backup yet.').waitFor();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export backup' }).click()]);
+    expect(/controls-academy-backup-\d{4}-\d{2}-\d{2}\.json/.test(dl.suggestedFilename()), 'dated backup file name');
     backup = 'test-results/progress-backup.json';
     await dl.saveAs(backup);
+    const file = JSON.parse(readFileSync(backup, 'utf8'));
+    expect(file.format === 2 && file.version === 1 && typeof file.xp === 'number' && file.programs && file.dayOne && file.prefs, 'backup holds progress at the top level plus programs, checklist and settings');
+    await page.getByTestId('last-backup').getByText('Last backup: today.').waitFor();
     await page.getByRole('button', { name: 'Erase everything' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Erase' }).click();
     await page.getByText('Erased.').waitFor();
     await page.getByText('Apprentice').waitFor();
     await page.locator('input[type=file]').setInputFiles(backup);
+    const sheet = page.getByRole('dialog');
+    await sheet.getByText('In the file').waitFor();
+    await axe(page, 'restore preview');
+    await sheet.getByRole('button', { name: 'Restore' }).click();
     await page.getByText('Progress restored.').waitFor();
+    await page.locator('main#main').getByText('Panel Rookie').waitFor();
+    await page.getByRole('button', { name: 'Undo restore' }).click();
+    await page.getByText('Restore undone.', { exact: false }).waitFor();
+    await page.locator('main#main').getByText('Apprentice').first().waitFor();
+    // Put the progress back for the checks that follow.
+    await page.locator('input[type=file]').setInputFiles(backup);
+    await page.getByRole('dialog').getByRole('button', { name: 'Restore' }).click();
     await page.locator('main#main').getByText('Panel Rookie').waitFor();
   });
   await check('About: privacy, trademarks, font licenses reachable, sister-app link', async () => {
@@ -1011,6 +1032,7 @@ await check('Offline notice: when a screen\'s code can\'t download, a friendly m
   lastPage = page;
   await page.goto(`${URL0}#/learn`);
   await page.waitForSelector('main#main h1');
+  await ctx.setOffline(true);
   await page.goto(`${URL0}#/reference`);
   const alert = page.getByRole('alert');
   await alert.waitFor({ timeout: 15000 });
@@ -1021,6 +1043,23 @@ await check('Offline notice: when a screen\'s code can\'t download, a friendly m
   await page.getByRole('link', { name: 'Go to Learn' }).click();
   await page.waitForSelector('main#main h1:has-text("From zero to panel-ready")');
   expect((await page.getByRole('alert').count()) === 0, 'error cleared after navigating away');
+  await ctx.close();
+});
+
+await check('Update notice: online, a screen whose file was replaced by a new version asks for a reload instead of blaming the signal', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
+  contexts.push(ctx);
+  await ctx.addInitScript(() => { localStorage.setItem('ca:prefs', JSON.stringify({ onboarded: true })); sessionStorage.setItem('ca:powered', '1'); });
+  await ctx.route(/assets\/ReferencePage-.*\.js$/, (r) => r.fulfill({ status: 404, body: '' }));
+  const page = await ctx.newPage();
+  lastPage = page;
+  await page.goto(`${URL0}#/learn`);
+  await page.waitForSelector('main#main h1');
+  await page.goto(`${URL0}#/reference`);
+  const alert = page.getByRole('alert');
+  await alert.waitFor({ timeout: 15000 });
+  expect((await alert.textContent()).includes('needs a reload'), 'says the screen needs a reload');
+  expect(await page.getByRole('button', { name: 'Reload' }).isVisible(), 'offers Reload');
   await ctx.close();
 });
 
@@ -1160,8 +1199,25 @@ await check('Reference: cheat sheets filter to one sheet and a day-one checklist
   expect(all >= 6, `all sheets shown (${all})`);
   await page.getByRole('group', { name: 'Which sheet' }).getByRole('button', { name: '4–20 mA math' }).click();
   expect((await page.locator('.cheat-sheet').count()) === 1, 'one sheet after filtering');
+  // 4–20 mA calculator: the sheet's own example, 0–150 psi at 50 psi → 9.333 mA.
+  await page.getByLabel('Range high').fill('150');
+  await page.getByRole('button', { name: 'I have the value' }).click();
+  await page.getByLabel('Process value').fill('50');
+  await page.getByText('Expected current: 9.333 mA').waitFor();
+  await page.getByRole('button', { name: 'I have the mA' }).click();
+  await page.getByLabel('Loop current').fill('2');
+  await page.getByText('signal a fault', { exact: false }).waitFor();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= 375), 'no sideways scroll');
   await axe(page, 'cheat sheets');
+  // A search result opens one sheet directly; the Ohm's law calculator works from any two values.
+  await go(page, 'reference/cheats?s=ohms');
+  expect((await page.locator('.cheat-sheet').count()) === 1, 'deep link shows one sheet');
+  await page.getByText('Amps: 0.02 A (20 mA)').waitFor();
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await page.getByLabel('Volts').fill('480');
+  await page.getByLabel('Ohms').fill('0');
+  await page.getByText('short circuit', { exact: false }).waitFor();
+  await axe(page, 'ohms calculator');
   await go(page, 'reference/day-one');
   const first = page.locator('.toggle-box').first();
   await first.check();

@@ -1,23 +1,28 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
+import { LoopCalc, OhmsCalc } from './Calculators';
 import { PageHead } from '../../components/Brand';
 import { Rich } from '../../components/RichText';
 import { Button, Chip } from '../../components/ui';
 import { SHEETS } from '../../content/cheatsheets';
-import { href } from '../../lib/router';
+import { href, queryParam } from '../../lib/router';
+
+/** Live calculators shown under their sheet on screen (never printed). */
+const CALC: Partial<Record<string, ComponentType>> = { analog: LoopCalc, ohms: OhmsCalc };
 
 /**
  * Printable cheat sheets. Pick one sheet or show all, then print (or save as PDF). Print styles drop the app
  * chrome and use black on white; each sheet starts on its own page when printing more than one.
+ * `#/reference/cheats?s=<id>` opens one sheet (search results link there).
  */
 export default function CheatPage() {
-  const [only, setOnly] = useState<string>('all');
+  const [only, setOnly] = useState<string>(() => { const s = queryParam('s'); return s && SHEETS.some((x) => x.id === s) ? s : 'all'; });
   const shown = only === 'all' ? SHEETS : SHEETS.filter((s) => s.id === only);
   return (
     <div className="cheats">
       <div className="no-print">
         <Button href={href('reference')} variant="ghost" size="sm" icon="back" className="-ml-2 mb-2">Reference</Button>
       </div>
-      <PageHead eyebrow="Reference" title="Cheat sheets">Wire colors, contact numbers, symbols and the math you use on the floor. Print them or save as PDF; they work offline.</PageHead>
+      <PageHead eyebrow="Reference" title="Cheat sheets">Wire colors, contact numbers, symbols and the math you use on the floor, with calculators for 4–20 mA and Ohm's law. Print them or save as PDF; they work offline.</PageHead>
       <div className="no-print mb-3">
         <div className="flex gap-1.5 overflow-x-auto pb-1 chip-scroll" role="group" aria-label="Which sheet">
           <Chip onClick={() => setOnly('all')} pressed={only === 'all'} className="whitespace-nowrap">All sheets</Chip>
@@ -46,6 +51,7 @@ export default function CheatPage() {
               </ul>
             )}
             {s.note && <p className="text-sm text-muted m-0 mt-3"><Rich text={s.note} /></p>}
+            {s.id in CALC && <SheetCalc id={s.id} />}
             {s.lesson && <p className="no-print m-0 mt-2"><a href={href(`lesson/${s.lesson}`)} className="text-sm">Related lesson</a></p>}
           </section>
         ))}
@@ -53,4 +59,9 @@ export default function CheatPage() {
       <p className="text-xs text-muted mt-3">Training material, not site procedure. Your site's specifications, the print and the electrical code in force always come first. Controls Academy · Caylor Made Technologies.</p>
     </div>
   );
+}
+
+function SheetCalc({ id }: { id: string }) {
+  const C = CALC[id];
+  return C ? <C /> : null;
 }

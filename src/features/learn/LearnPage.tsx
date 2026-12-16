@@ -8,6 +8,7 @@ import { href } from '../../lib/router';
 import { usePrefs, type Goal } from '../../state/prefs';
 import { dueReviews, level, streak, trackProgress, useProgress } from '../../state/progress';
 import { Button, Chip } from '../../components/ui';
+import { BackupNudge } from './BackupNudge';
 
 const GOAL_ORDER: Record<Goal, string[]> = {
   maintenance: ['t0', 't1', 't2', 't3', 't4', 't5', 't7', 't6', 't8', 't9', 't10'],
@@ -102,6 +103,8 @@ export default function LearnPage() {
           <p className="text-sm text-muted m-0 mt-1">A fault is hiding in the motor station. Meter, I/O LEDs, logic — and a stopwatch.</p>
         </a>
       </div>
+
+      <BackupNudge lessonsDone={doneLessons} />
 
       {/* Tracks */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">

@@ -259,13 +259,13 @@ export function Workbench({ initial, editable = true, onProgramChange, onRuntime
                 <Button size="sm" onClick={() => { const r = addRung(program, sel?.rungId); apply(r.program); setSel({ rungId: r.rungId }); }}><Icon name="plus" size={16} /> Rung</Button>
                 <Button size="sm" disabled={!selElem} onClick={() => { const ins = newInstr('XIC'); apply(addParallel(program, sel!, ins)); setSel({ rungId: sel!.rungId, elemId: ins.id }); setEditOpen(true); }} title="Add a parallel branch (OR)"><Icon name="branch" size={16} /> Branch</Button>
                 <Button size="sm" disabled={!selInstr} onClick={() => setEditOpen(true)}><Icon name="edit" size={16} /> Edit</Button>
-                <Button size="sm" className="icon-btn !w-9 !h-9" disabled={!sel} onClick={() => apply(move(program, sel!, -1))} aria-label="Move left / up"><Icon name="left" size={16} /></Button>
-                <Button size="sm" className="icon-btn !w-9 !h-9" disabled={!sel} onClick={() => apply(move(program, sel!, 1))} aria-label="Move right / down"><Icon name="right" size={16} /></Button>
+                <Button size="sm" disabled={!sel} onClick={() => apply(move(program, sel!, -1))} aria-label="Move left / up"><Icon name="left" size={16} /></Button>
+                <Button size="sm" disabled={!sel} onClick={() => apply(move(program, sel!, 1))} aria-label="Move right / down"><Icon name="right" size={16} /></Button>
                 <Button size="sm" disabled={!sel} onClick={() => { apply(remove(program, sel!)); setSel(sel?.elemId ? { rungId: sel.rungId } : null); }}><Icon name="trash" size={16} /> Delete</Button>
                 <Button size="sm" disabled={!sel} onClick={() => setCommentOpen(true)}>Comment</Button>
                 <Button size="sm" disabled={!sel} onClick={() => { const r = duplicateRung(program, sel!.rungId); apply(r.program); setSel({ rungId: r.rungId }); }}><Icon name="copy" size={16} /> Dup</Button>
-                <Button size="sm" className="icon-btn !w-9 !h-9" disabled={!hist.current.canUndo} onClick={undo} aria-label="Undo"><Icon name="undo" size={16} /></Button>
-                <Button size="sm" className="icon-btn !w-9 !h-9" disabled={!hist.current.canRedo} onClick={redo} aria-label="Redo"><Icon name="redo" size={16} /></Button>
+                <Button size="sm" disabled={!hist.current.canUndo} onClick={undo} aria-label="Undo"><Icon name="undo" size={16} /></Button>
+                <Button size="sm" disabled={!hist.current.canRedo} onClick={redo} aria-label="Redo"><Icon name="redo" size={16} /></Button>
                 <Button size="sm" onClick={verify}><Icon name="verify" size={16} /> Verify</Button>
                 {extraTools}
               </div>

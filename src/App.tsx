@@ -109,6 +109,9 @@ export default function App() {
   useEffect(() => {
     void usePrefs.getState().hydrate();
     void useProgress.getState().hydrate();
+    // Installed app: ask the browser to keep saved data, after start-up settles (src/lib/storage.ts).
+    const t = window.setTimeout(() => { void import('./lib/storage').then((m) => m.persistIfInstalled()).catch(() => {}); }, 4000);
+    return () => window.clearTimeout(t);
   }, []);
 
   useEffect(() => {
