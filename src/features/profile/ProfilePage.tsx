@@ -46,7 +46,7 @@ export default function ProfilePage() {
   const since = daysSince(lastBackup);
 
   const exportData = async () => {
-    await downloadBackup();
+    try { await downloadBackup(); } catch { setMsg('Couldn\'t make the backup file just now. Try again.', true); return; }
     setLastBackup(new Date().toISOString());
     setUndo(null);
     setMsg('Backup file created. Check your Downloads (the Files app on iPhone), and keep a copy somewhere else too, like your email or cloud storage.');
