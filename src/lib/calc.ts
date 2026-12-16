@@ -4,16 +4,39 @@
  * (src/content/cheatsheets.ts).
  */
 
-/** Parse what someone typed: accepts "12", "12.5", "12,5", " 1,200 " (thousands comma before 3 digits) and "-3". */
+/**
+ * Parse what someone typed. Accepts "12", "12.5", "+5", "-3" (also with a typographic minus), "12,5" (decimal
+ * comma), "1,200" or "1 200" (thousands), "1e-3" and a k or M suffix ("4.7k", "1.5M"). Anything else, units
+ * included, is not a number. "0,250" is a decimal comma (a leading zero is never a thousands group).
+ */
 export function parseNum(s: string): number | null {
-  let t = s.trim().replace(/\s+/g, '');
+  let t = s.trim().replace(/[\u2212\u2013\u2014]/g, '-').replace(/^\+/, '');
   if (!t) return null;
-  // "1,200" or "1,200.5" = thousands; a single comma otherwise is a decimal comma ("12,5").
-  if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
+  let mult = 1;
+  const suffix = /^(.*\d)\s*([kM])$/.exec(t);
+  if (suffix) { t = suffix[1]; mult = suffix[2] === 'k' ? 1e3 : 1e6; }
+  // Spaces only as thousands separators ("1 200"); "1 5" is a typo, not 15.
+  if (/\s/.test(t)) {
+    if (!/^-?[1-9]\d{0,2}( \d{3})+([.,]\d+)?$/.test(t)) return null;
+    t = t.replace(/ /g, '');
+  }
+  // "1,200" or "1,200.5" = thousands (first group never starts with 0); any other single comma is a decimal comma.
+  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
   else if (/^-?\d*,\d+$/.test(t)) t = t.replace(',', '.');
-  if (!/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(t)) return null;
-  const n = Number(t);
+  if (!/^-?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)) return null;
+  const n = Number(t) * mult;
   return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * When a typed number could be read two ways or was rewritten ("3,600", "4.7k", "1 200"), the number it was read
+ * as, to show under the field. Null for plain input.
+ */
+export function readAs(s: string): string | null {
+  const n = parseNum(s);
+  if (n === null) return null;
+  const t = s.trim();
+  return /[,\skM\u2212\u2013\u2014+]/.test(t) || /e/i.test(t) ? String(n) : null;
 }
 
 /** Round for display: up to `digits` significant figures, no trailing zeros, no "-0". */
@@ -24,13 +47,22 @@ export function fmt(n: number, digits = 4): string {
   return String(Number(n.toPrecision(digits)));
 }
 
-export type LoopState = 'ok' | 'under' | 'over' | 'fault-low' | 'fault-high' | 'no-current';
+/** Round with a k or M prefix for big values (1200 Ω → "1.2 k"), so the unit follows: `${fmtSI(r)}Ω`. */
+export function fmtSI(n: number, digits = 4): string {
+  const a = Math.abs(n);
+  if (a >= 1e6 && a < 1e12) return `${fmt(n / 1e6, digits)} M`;
+  if (a >= 1e4 && a < 1e6) return `${fmt(n / 1e3, digits)} k`;
+  return `${fmt(n, digits)} `;
+}
+
+export type LoopState = 'ok' | 'under' | 'over' | 'fault-low' | 'fault-high' | 'no-current' | 'reversed';
 
 /**
  * Where a loop current sits, using the sheet's ranges: about 3.8–20.5 mA is the measuring range; at or below
  * about 3.6 mA or at or above about 21 mA many transmitters signal a fault; 0 mA means no loop current.
  */
 export function loopState(mA: number): LoopState {
+  if (mA < -0.05) return 'reversed';
   if (mA <= 0.05) return 'no-current';
   if (mA <= 3.6) return 'fault-low';
   if (mA >= 21) return 'fault-high';
@@ -45,8 +77,12 @@ export const LOOP_TEXT: Record<LoopState, string> = {
   over: 'Just over range: the process is above the top of the span.',
   'fault-low': 'At or below about 3.6 mA: many transmitters send this to signal a fault. Check the transmitter and its card setup.',
   'fault-high': 'At or above about 21 mA: many transmitters send this to signal a fault. Check the transmitter and its card setup.',
-  'no-current': 'No loop current: an open wire, no loop power, a blown fuse or a dead transmitter.',
+  'no-current': 'No loop current. Usually an open wire, no loop power, a blown fuse, a dead transmitter or the meter\'s own mA fuse.',
+  reversed: 'A negative reading: the meter leads are probably reversed.',
 };
+
+/** Currents that carry no process value: a fault signal, no signal or a reversed meter. */
+export const NO_VALUE: ReadonlySet<LoopState> = new Set<LoopState>(['fault-low', 'fault-high', 'no-current', 'reversed']);
 
 export interface Span { low: number; high: number }
 
@@ -85,10 +121,10 @@ export function solveOhms(known: OhmValues): OhmResult {
   const pair = keys.join('');
   let v: number, i: number, r: number;
   switch (pair) {
-    case 'VI': v = V; i = I; if (i === 0) return { values: null, error: 'With 0 A, the resistance can\'t be worked out.' }; r = v / i; break;
+    case 'VI': v = V; i = I; if (i === 0) return { values: null, error: v === 0 ? 'With 0 V and 0 A, the resistance can\'t be worked out.' : '0 A with voltage present means an open circuit: no current flows, so the resistance is effectively infinite.' }; r = v / i; break;
     case 'VR': v = V; r = R; if (r === 0) return { values: null, error: '0 Ω across a voltage is a short circuit.' }; i = v / r; break;
     case 'IR': i = I; r = R; v = i * r; break;
-    case 'VP': v = V; if (v === 0) return { values: null, error: 'With 0 V, the current can\'t be worked out.' }; i = P / v; if (i === 0) return { values: null, error: 'With 0 W, the resistance can\'t be worked out.' }; r = v / i; break;
+    case 'VP': v = V; if (v === 0) return { values: null, error: 'With 0 V, the current can\'t be worked out.' }; i = P / v; if (i === 0) return { values: null, error: '0 W with voltage present means an open circuit: no current flows, so the resistance is effectively infinite.' }; r = v / i; break;
     case 'IP': i = I; if (i === 0) return { values: null, error: 'With 0 A, the voltage can\'t be worked out.' }; v = P / i; r = v / i; break;
     case 'RP': r = R; if (r === 0) return { values: null, error: 'With 0 Ω, the voltage can\'t be worked out.' }; i = Math.sqrt(P / r); v = i * r; break;
     default: return { values: null, error: 'Enter any two of the four.' };

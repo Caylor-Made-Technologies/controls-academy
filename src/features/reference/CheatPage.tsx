@@ -1,10 +1,10 @@
-import { useState, type ComponentType } from 'react';
+import type { ComponentType } from 'react';
 import { LoopCalc, OhmsCalc } from './Calculators';
 import { PageHead } from '../../components/Brand';
 import { Rich } from '../../components/RichText';
 import { Button, Chip } from '../../components/ui';
 import { SHEETS } from '../../content/cheatsheets';
-import { href, queryParam } from '../../lib/router';
+import { href, useQueryParam } from '../../lib/router';
 
 /** Live calculators shown under their sheet on screen (never printed). */
 const CALC: Partial<Record<string, ComponentType>> = { analog: LoopCalc, ohms: OhmsCalc };
@@ -12,10 +12,13 @@ const CALC: Partial<Record<string, ComponentType>> = { analog: LoopCalc, ohms: O
 /**
  * Printable cheat sheets. Pick one sheet or show all, then print (or save as PDF). Print styles drop the app
  * chrome and use black on white; each sheet starts on its own page when printing more than one.
- * `#/reference/cheats?s=<id>` opens one sheet (search results link there).
+ * The sheet shown lives in the address (`#/reference/cheats?s=<id>`), so search results, reloads and shared links
+ * open the same sheet. Picking a chip replaces the address rather than adding a Back step per tap.
  */
 export default function CheatPage() {
-  const [only, setOnly] = useState<string>(() => { const s = queryParam('s'); return s && SHEETS.some((x) => x.id === s) ? s : 'all'; });
+  const s = useQueryParam('s');
+  const only = s && SHEETS.some((x) => x.id === s) ? s : 'all';
+  const setOnly = (id: string) => window.location.replace(href(id === 'all' ? 'reference/cheats' : `reference/cheats?s=${encodeURIComponent(id)}`));
   const shown = only === 'all' ? SHEETS : SHEETS.filter((s) => s.id === only);
   return (
     <div className="cheats">

@@ -2,16 +2,18 @@
 
 ## Unreleased — field tools and safer backups
 ### Added
-- Calculators on the cheat sheets: 4–20 mA ↔ process value (with percent of span, volts on a 250 Ω input and what the current means, including no-current and fault levels), and Ohm's law from any two of volts, amps, ohms and watts. They use the sheets' own formulas, accept a decimal comma, and are left off printouts.
-- Search finds troubleshooting flowcharts, field devices, cheat sheets, the day-one checklist, every simulator machine, the wiring trainer, Review and practice exams. Typing a symptom without the apostrophe ("motor wont start") finds the flowchart; "4-20" and "4–20" match alike. A cheat sheet result opens that one sheet.
+- Calculators on the cheat sheets: 4–20 mA ↔ process value (with percent of span, volts on a 250 Ω input and what the current means, including no-current and fault levels), and Ohm's law from any two of volts, amps, ohms and watts. They use the sheets' own formulas, accept a decimal comma ("0,250"), a k or M suffix and a typographic minus, say how an ambiguous entry like "3,600" was read, and are left off printouts. A fault or no-current reading shows no process value, a value outside the range says a transmitter would saturate, and a negative current points to reversed meter leads.
+- Search finds troubleshooting flowcharts, field devices, cheat sheets, the day-one checklist, every simulator machine, the wiring trainer, Review and practice exams. Typing a symptom without the apostrophe ("motor wont start") finds the flowchart; "4-20" and "4–20" match alike. A cheat sheet result opens that one sheet, and the sheet you pick stays in the address, so a reload or shared link opens it.
 - Backups hold everything the app keeps: progress, every machine's saved program, the day-one ticks and the settings. Progress stays where older files had it, so old backups still restore and older versions can still read new files.
-- Restoring a backup shows what the file holds next to what's on this device first (XP, lessons, faults found, exams, programs), warns when the file has less XP, and can be undone right after.
+- Restoring a backup shows what the file holds next to what's on this device first (XP, lessons, faults found, exams, programs), warns when the file has less XP, and can be undone until you leave Profile. The restore is written to storage before "Progress restored" shows, a second tap can't run it twice, a program in the file that can't be read leaves the device's program alone, and a file from a newer version is refused with a plain explanation.
 - Profile shows when you last saved a backup and whether the browser has agreed to keep your data; one tap asks it to. The installed app asks on its own. A quiet reminder on Learn offers a backup once you have 3 lessons done and none in 30 days ("Not now" hides it for 14 days).
 ### Changed
-- The ladder editor's Move, Undo and Redo buttons are full 44 px touch targets (were 36 px).
+- The ladder editor's Move, Undo and Redo buttons are full 44 px square touch targets (were 36 px).
+- Erasing right after a change can no longer be undone by a save that was still waiting.
+- Profile messages for errors read in the alarm color, and screen readers announce each new message.
 - When a screen can't download while the phone is online (usually a new version replaced it), the message says the screen needs a reload instead of saying you look offline.
 - The 3D setting's hint no longer says 3D is "coming".
-- Test coverage gate also covers the backup reader and the calculators (552 unit tests).
+- Test coverage gate also covers the backup reader and the calculators (560 unit tests).
 
 ## 1.0.0 — 2026-11-20 — Phase 6: finish
 The first full release: a 60-lesson course from zero to expert, a real PLC engine and ladder editor, eight machines in 3D, Fault Hunt, a wiring trainer and a full field reference. Every page meets Lighthouse 95+ on a phone, 659 automated tests, and the browser suites run against the live site after each deploy.

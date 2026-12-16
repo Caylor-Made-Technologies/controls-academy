@@ -49,13 +49,27 @@ export async function remove(key: string): Promise<void> {
   try { localStorage.removeItem(PREFIX + key); } catch { /* ignore */ }
 }
 
+/** A debounced save, plus `flush` (write the pending value now) and `cancel` (drop it). */
+export interface Saver<T> {
+  (v: T): void;
+  flush(): Promise<void>;
+  cancel(): void;
+}
+
 /** Debounced saver so rapid edits don't hammer storage. */
-export function debouncedSaver<T>(key: string, ms = 250): (v: T) => void {
+export function debouncedSaver<T>(key: string, ms = 250): Saver<T> {
   let t: ReturnType<typeof setTimeout> | undefined;
   let last: T;
-  return (v: T) => {
+  const fn = ((v: T) => {
     last = v;
     if (t) clearTimeout(t);
-    t = setTimeout(() => void save(key, last), ms);
+    t = setTimeout(() => { t = undefined; void save(key, last); }, ms);
+  }) as Saver<T>;
+  fn.cancel = () => { if (t) clearTimeout(t); t = undefined; };
+  fn.flush = async () => {
+    if (!t) return;
+    fn.cancel();
+    await save(key, last);
   };
+  return fn;
 }

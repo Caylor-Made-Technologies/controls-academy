@@ -13,13 +13,20 @@ const progress: ProgressData = { ...EMPTY, xp: 420, lessons: { [lesson]: { score
 const program: Program = { name: 'Seal-in', main: 'MainRoutine', tags: [{ name: 'Start', type: 'BOOL' }], routines: [{ name: 'MainRoutine', rungs: [{ id: 'r1', elems: [{ kind: 'instr', id: 'e1', op: 'XIC', args: ['Start'] }] }] }] };
 const tick = DAY_ONE[0].items[0].id;
 
+/** readBackup for a file that must read as a backup. */
+function read(d: unknown) {
+  const b = readBackup(d);
+  if (!b || b === 'newer') throw new Error('expected a backup');
+  return b;
+}
+
 describe('backup files', () => {
   it('a new backup round-trips: progress, programs, day-one ticks and settings', () => {
     const file = JSON.parse(JSON.stringify(makeBackup({ progress, programs: { motor: program, tank: program }, dayOne: { [tick]: true }, prefs: { ...DEFAULT_PREFS, name: 'Jo', theme: 'light', onboarded: true }, now: new Date('2026-12-15T10:00:00Z') })));
     expect(file.app).toBe(BACKUP_APP);
     expect(file.format).toBe(BACKUP_FORMAT);
     expect(file.prefs.onboarded, 'intro-seen stays with the device').toBeUndefined();
-    const b = readBackup(file)!;
+    const b = read(file);
     expect(b.format).toBe(2);
     expect(b.progress.xp).toBe(420);
     expect(Object.keys(b.programs).sort()).toEqual(['motor', 'tank']);
@@ -37,11 +44,23 @@ describe('backup files', () => {
 
   it('reads a first-format (progress-only) file from an older version', () => {
     const old = { ...progress, exportedAt: '2026-11-01T00:00:00Z', app: 'controls-academy' };
-    const b = readBackup(old)!;
+    const b = read(old);
     expect(b.format).toBe(1);
     expect(b.progress.xp).toBe(420);
     expect(b.programs).toEqual({});
     expect(b.prefs).toBeNull();
+  });
+
+  it('an older file restores progress only, even if it carries other parts', () => {
+    const b = read({ ...progress, programs: { motor: program }, dayOne: { [tick]: true }, prefs: { theme: 'light' } });
+    expect(b.format).toBe(1);
+    expect(b.programs).toEqual({});
+    expect(b.dayOne).toEqual({});
+    expect(b.prefs).toBeNull();
+  });
+
+  it('a file from a newer version is flagged, not half-read', () => {
+    expect(readBackup({ ...progress, app: BACKUP_APP, format: 3 })).toBe('newer');
   });
 
   it('rejects files that are not Controls Academy backups', () => {
@@ -59,8 +78,9 @@ describe('backup files', () => {
     file.dayOne.notAnItem = true;
     file.dayOne[DAY_ONE[0].items[1].id] = 'yes';
     file.prefs = { theme: 'purple', textScale: 99, name: 'x'.repeat(100) };
-    const b = readBackup(file)!;
+    const b = read(file);
     expect(Object.keys(b.programs)).toEqual(['motor']);
+    expect(b.skipped, 'a program that is there but unreadable is noted, so restore leaves it alone').toEqual(['tank']);
     expect(b.dayOne).toEqual({ [tick]: true });
     expect(b.prefs!.theme).toBe(DEFAULT_PREFS.theme);
     expect(b.prefs!.textScale).toBe(DEFAULT_PREFS.textScale);
@@ -100,6 +120,11 @@ describe('putting a backup on the device', () => {
     const after = await loadExtras();
     expect(Object.keys(after.programs)).toEqual(['tank']);
     expect(after.dayOne).toEqual({});
+
+    // A program the file holds but couldn't read stays on the device.
+    await save(programKey('vfd'), program);
+    await writeExtras({ programs: {}, dayOne: {}, skipped: ['vfd'] }, true);
+    expect(Object.keys((await loadExtras()).programs)).toEqual(['vfd']);
 
     await writeExtras(here, true);
     expect(Object.keys((await loadExtras()).programs).sort()).toEqual(['motor', 'vfd']);

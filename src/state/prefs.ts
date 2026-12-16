@@ -58,6 +58,8 @@ export function validatePrefs(d: unknown): Prefs {
 interface PrefsStore extends Prefs {
   hydrated: boolean;
   setPrefs(p: Partial<Prefs>): void;
+  /** Write any change still waiting to be saved. */
+  flush(): Promise<void>;
   hydrate(): Promise<void>;
 }
 
@@ -74,6 +76,9 @@ export const usePrefs = create<PrefsStore>((setState, getState) => ({
   setPrefs(p) {
     setState(p);
     saver(pick(getState()));
+  },
+  flush() {
+    return saver.flush();
   },
   async hydrate() {
     setState({ ...validatePrefs(await load('prefs')), hydrated: true });

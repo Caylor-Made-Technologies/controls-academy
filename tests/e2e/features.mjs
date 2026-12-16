@@ -766,14 +766,14 @@ await check('Review: due questions appear, answer, finish', async () => {
   let backup = '';
   await check('Profile: export a backup, erase, import shows a preview, restores, and the restore can be undone', async () => {
     await go(page, 'profile');
-    await page.getByTestId('last-backup').getByText('No backup yet.').waitFor();
+    await page.getByTestId('last-backup').filter({ hasText: 'No backup yet.' }).waitFor();
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export backup' }).click()]);
     expect(/controls-academy-backup-\d{4}-\d{2}-\d{2}\.json/.test(dl.suggestedFilename()), 'dated backup file name');
     backup = 'test-results/progress-backup.json';
     await dl.saveAs(backup);
     const file = JSON.parse(readFileSync(backup, 'utf8'));
     expect(file.format === 2 && file.version === 1 && typeof file.xp === 'number' && file.programs && file.dayOne && file.prefs, 'backup holds progress at the top level plus programs, checklist and settings');
-    await page.getByTestId('last-backup').getByText('Last backup: today.').waitFor();
+    await page.getByTestId('last-backup').filter({ hasText: 'Last backup: today.' }).waitFor();
     await page.getByRole('button', { name: 'Erase everything' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Erase' }).click();
     await page.getByText('Erased.').waitFor();
@@ -1199,6 +1199,7 @@ await check('Reference: cheat sheets filter to one sheet and a day-one checklist
   expect(all >= 6, `all sheets shown (${all})`);
   await page.getByRole('group', { name: 'Which sheet' }).getByRole('button', { name: '4–20 mA math' }).click();
   expect((await page.locator('.cheat-sheet').count()) === 1, 'one sheet after filtering');
+  expect(page.url().includes('cheats?s=analog'), 'the chosen sheet is kept in the address, so a reload keeps it');
   // 4–20 mA calculator: the sheet's own example, 0–150 psi at 50 psi → 9.333 mA.
   await page.getByLabel('Range high').fill('150');
   await page.getByRole('button', { name: 'I have the value' }).click();
@@ -1218,6 +1219,8 @@ await check('Reference: cheat sheets filter to one sheet and a day-one checklist
   await page.getByLabel('Ohms').fill('0');
   await page.getByText('short circuit', { exact: false }).waitFor();
   await axe(page, 'ohms calculator');
+  await page.getByRole('group', { name: 'Which sheet' }).getByRole('button', { name: 'All sheets' }).click();
+  await page.waitForFunction((n) => document.querySelectorAll('.cheat-sheet').length === n, all);
   await go(page, 'reference/day-one');
   const first = page.locator('.toggle-box').first();
   await first.check();

@@ -52,7 +52,7 @@ export default function ReferencePage({ section, item }: { section?: string; ite
   if (sec === 'brand' && id) return sub(<BrandGuide id={id} />);
   if (sec === 'brands') return sub(<Brands />);
   if (sec === 'compare') return sub(<ComparePage />);
-  if (sec === 'cheats') return sub(<CheatPage key={section} />);
+  if (sec === 'cheats') return sub(<CheatPage />);
   if (sec === 'day-one') return sub(<DayOnePage />);
   if (sec === 'devices') return sub(<DeviceList />);
   if (sec === 'device' && id) return sub(<DeviceDetail id={id} />);

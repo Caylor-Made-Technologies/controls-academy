@@ -41,7 +41,7 @@ export function buildIndex(): Item[] {
     { title: 'Wiring trainer', sub: 'Wire a circuit and test it', path: 'wiring', icon: 'branch', hay: 'wiring trainer wire circuit three-wire loop terminals' },
     { title: 'Review', sub: 'Spaced review of what you missed', path: 'review', icon: 'learn', hay: 'review spaced repetition practice flashcards quiz' },
     { title: 'Practice exams', sub: 'Timed or untimed, by level', path: 'exam', icon: 'learn', hay: 'exam test practice readiness quiz certificate' },
-    { title: 'Settings & backup', sub: 'Theme, sound, brand, export progress', path: 'profile', icon: 'gear', hay: 'settings profile theme dark light sound export import backup certificate badges' },
+    { title: 'Settings & backup', sub: 'Theme, sound, brand, backup and restore', path: 'profile', icon: 'gear', hay: 'settings profile theme dark light sound export import backup restore certificate badges' },
   ];
 }
 

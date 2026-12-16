@@ -142,6 +142,8 @@ interface ProgressStore extends ProgressData {
   markStepped(): void;
   setLastRoute(r: string): void;
   importData(d: unknown): boolean;
+  /** Write any change still waiting to be saved (after a restore, so a quick reload can't lose it). */
+  flush(): Promise<void>;
   reset(): Promise<void>;
   data(): ProgressData;
 }
@@ -312,7 +314,11 @@ export const useProgress = create<ProgressStore>((set, get) => {
       saver(pick(get()));
       return true;
     },
+    flush() {
+      return saver.flush();
+    },
     async reset() {
+      saver.cancel();
       set({ ...EMPTY });
       await remove('progress');
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fmt, loopState, mAToPct, mAToValue, mAToVolts250, parseNum, solveOhms, valueToMA } from '../../src/lib/calc';
+import { fmt, fmtSI, loopState, mAToPct, mAToValue, mAToVolts250, NO_VALUE, parseNum, readAs, solveOhms, valueToMA } from '../../src/lib/calc';
 
 describe('parseNum', () => {
   it('reads plain, decimal-comma, thousands and negative numbers', () => {
@@ -12,8 +12,24 @@ describe('parseNum', () => {
     expect(parseNum('.5')).toBe(0.5);
     expect(parseNum('4.7e3')).toBe(4700);
   });
-  it('rejects empty and non-numbers', () => {
-    for (const s of ['', '  ', 'abc', '12a', '1..2', '--1', 'Infinity', 'NaN', '1e999']) expect(parseNum(s), s).toBeNull();
+  it('a leading zero is a decimal comma, never thousands (0,250 A is a quarter amp)', () => {
+    expect(parseNum('0,250')).toBe(0.25);
+    expect(parseNum('00,500')).toBe(0.5);
+    expect(parseNum('3,600')).toBe(3600);
+    expect(readAs('3,600'), 'an ambiguous entry says how it was read').toBe('3600');
+    expect(readAs('12')).toBeNull();
+    expect(readAs('-3')).toBeNull();
+  });
+  it('takes a typographic minus, a plus sign, thousands spaces and k/M suffixes', () => {
+    expect(parseNum('\u221240')).toBe(-40);
+    expect(parseNum('+5')).toBe(5);
+    expect(parseNum('1 200')).toBe(1200);
+    expect(parseNum('4.7k')).toBe(4700);
+    expect(parseNum('1.5 M')).toBe(1.5e6);
+    expect(readAs('4.7k')).toBe('4700');
+  });
+  it('rejects empty, non-numbers, stray spaces and units', () => {
+    for (const s of ['', '  ', 'abc', '12a', '1..2', '--1', 'Infinity', 'NaN', '1e999', '1 5', '12 mA', 'k']) expect(parseNum(s), s).toBeNull();
   });
 });
 
@@ -26,6 +42,12 @@ describe('fmt', () => {
     expect(fmt(Number.NaN)).toBe('—');
     expect(fmt(12345678)).toBe('1.235e+7');
     expect(fmt(0.00002)).toBe('2e-5');
+  });
+  it('fmtSI uses k and M for big values', () => {
+    expect(fmtSI(1200)).toBe('1200 ');
+    expect(fmtSI(47000)).toBe('47 k');
+    expect(fmtSI(1e6)).toBe('1 M');
+    expect(fmtSI(0.5)).toBe('0.5 ');
   });
 });
 
@@ -58,6 +80,11 @@ describe('4–20 mA (matches the cheat sheet examples)', () => {
     expect(loopState(20.5)).toBe('ok');
     expect(loopState(20.8)).toBe('over');
     expect(loopState(21)).toBe('fault-high');
+    expect(loopState(-4)).toBe('reversed');
+  });
+  it('fault, no-signal and reversed currents carry no process value', () => {
+    for (const mA of [-4, 0, 2, 22]) expect(NO_VALUE.has(loopState(mA)), String(mA)).toBe(true);
+    for (const mA of [3.7, 12, 20.8]) expect(NO_VALUE.has(loopState(mA)), String(mA)).toBe(false);
   });
 });
 
@@ -81,7 +108,8 @@ describe("Ohm's law", () => {
   });
   it('explains impossible combinations instead of dividing by zero', () => {
     expect(solveOhms({ V: 24, R: 0 }).error).toMatch(/short/);
-    expect(solveOhms({ V: 24, I: 0 }).values).toBeNull();
+    expect(solveOhms({ V: 24, I: 0 }).error).toMatch(/open circuit/);
+    expect(solveOhms({ V: 24, P: 0 }).error).toMatch(/open circuit/);
     expect(solveOhms({ V: 0, P: 5 }).values).toBeNull();
     expect(solveOhms({ R: -5, I: 1 }).values).toBeNull();
     expect(solveOhms({ V: 12, I: -2 }).values).toBeNull();
