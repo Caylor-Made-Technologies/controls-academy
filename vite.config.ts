@@ -57,7 +57,8 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
-    // The PLC engine is the part every lesson and machine depends on: keep it at least this well tested.
-    coverage: { include: ['src/engine/**'], exclude: ['src/engine/types.ts'], reporter: ['text-summary'], thresholds: { lines: 95, statements: 95, functions: 100, branches: 90 } },
+    // The PLC engine is the part every lesson and machine depends on, and backups and the field calculators are
+    // what people trust with their data and their readings: keep them at least this well tested.
+    coverage: { include: ['src/engine/**', 'src/lib/calc.ts', 'src/state/backup.ts'], exclude: ['src/engine/types.ts'], reporter: ['text-summary'], thresholds: { lines: 95, statements: 95, functions: 100, branches: 90 } },
   },
 } as never);

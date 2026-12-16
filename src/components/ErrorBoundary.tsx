@@ -31,6 +31,15 @@ export class ErrorBoundary extends Component<{ resetKey: string; children: React
     if (!this.state.error) return this.props.children;
     const reload = () => window.location.reload();
     if (isChunkError(this.state.error)) {
+      // The phone says it's online: most likely a new version replaced the file while this tab was open, though a
+      // weak signal can look online too, so the message covers both.
+      if (typeof navigator !== 'undefined' && navigator.onLine) {
+        return (
+          <ErrorState title="This screen needs a reload" action={{ label: 'Reload', onClick: reload, icon: 'reset' }} secondary={{ label: 'Go to Learn', href: href('learn') }}>
+            The app was probably updated while this page was open, or the signal dropped while it downloaded. Reloading gets the current version. Your progress is safe.
+          </ErrorState>
+        );
+      }
       return (
         <ErrorState title="This screen didn't download" action={{ label: 'Try again', onClick: reload, icon: 'reset' }} secondary={{ label: 'Go to Learn', href: href('learn') }}>
           You look to be offline, and this part of the app hasn't been saved on this device yet. Open it once while you're online and it will work offline after that. Your progress is safe.

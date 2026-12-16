@@ -33,7 +33,8 @@ export default function AboutPage() {
       <ul className="pl-5 list-disc space-y-1.5">
         <li>No accounts, analytics, ads, cookies or trackers.</li>
         <li>Your progress, settings and programs are stored only in this browser (IndexedDB, with localStorage as a fallback). Erase them any time in Profile.</li>
-        <li>Backups and shared program links are created on your device. A share link contains the program itself; nothing is uploaded.</li>
+        <li>Backups and shared program links are created on your device. A backup file holds your progress, saved programs, day-one checklist and settings (including your name, if you entered one), so keep it where you keep personal files. A share link contains the program itself; nothing is uploaded.</li>
+        <li>On an installed app, or when you tap the button in Profile, the app asks the browser to keep its saved data instead of clearing it to free up space. That request stays on your device.</li>
         <li>The app works offline after the first visit. The only network requests are to this site for its own files and updates.</li>
         <li>Not directed at children under 13.</li>
         <li>Questions or deletion requests: <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>. Since we hold no data, deleting your browser data deletes everything.</li>

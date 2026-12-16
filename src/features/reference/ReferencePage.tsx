@@ -37,7 +37,7 @@ const SECTIONS = [
   { id: 'flow', title: 'Troubleshooting flowcharts', desc: 'Motor won\'t start, trips, input not seen, analog wrong, comms lost, VFD faults.', icon: 'wrench' as const },
   { id: 'devices', title: 'Field devices', desc: 'Prox sensors, photo-eyes, E-stops, starters, safety relays, transmitters and valves, in 3D.', icon: 'meter' as const },
   { id: 'day-one', title: 'Day one at a new plant', desc: 'A checklist for your first days: safety, people, prints, backups. Tick and export.', icon: 'check' as const },
-  { id: 'cheats', title: 'Cheat sheets', desc: 'Wire colors, contact numbers, NEMA vs IEC symbols, 4–20 mA and Ohm\'s law. Printable.', icon: 'download' as const },
+  { id: 'cheats', title: 'Cheat sheets', desc: 'Wire colors, contact numbers, NEMA vs IEC symbols, 4–20 mA and Ohm\'s law with calculators. Printable.', icon: 'download' as const },
   { id: 'compare', title: 'Brands side by side', desc: 'Timers, forcing, going online, backups and more, compared across platforms.', icon: 'branch' as const },
   { id: 'instructions', title: 'Instruction reference', desc: 'Every instruction, with its name on each platform.', icon: 'sim' as const },
   { id: 'glossary', title: 'Glossary', desc: `${GLOSSARY_COUNT} terms in plain English.`, icon: 'book' as const },

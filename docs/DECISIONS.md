@@ -2,6 +2,9 @@
 
 Reasonable choices made where the build prompt was open. Newest first.
 
+- **2026-12-16 A backup restore makes the device match the file, with an undo.** Older progress-only files replace progress only. A program the file holds but can't read is left as it is. Reason: a backup that silently mixes two devices' programs is confusing; showing both sides first and keeping an undo covers a wrong file. Known limit: another tab left open on the old data can save over a restore; reload other tabs after restoring.
+- **2026-12-16 Ask the browser to keep data only on an installed app or when the person taps the button.** Reason: Chrome and Safari never prompt, but Firefox can; an unexpected permission prompt on first visit is worse than a button that explains itself.
+- **2026-12-16 Calculators use the cheat sheets' own formulas and fault levels, and are never printed.** Reason: one source of truth for the math; a printout shows the formulas, not one person's numbers.
 - **2026-11-05 Platform labels name the maker and family in text, never as a logo or trade dress.** The 3D hardware stays generic; its labels say "Logix-style CPU", "S7-1200/1500-style", "FX-style" and show addresses in that dialect, and the HUD says it's generic hardware labeled in that style. Reason: Jonathon wants it obvious which PLC you're looking at; the trademark rule allows descriptive use only.
 - **2026-11-05 Pickers group by manufacturer** (Allen-Bradley has three families, Siemens two). Reason: techs think "it's an AB, which kind?" — not in a flat list of ten.
 - **2026-11-05 Every-feature test runs against live too** (`SITE_URL=`). Reason: "double and triple check" — the live run caught the repo-rename breakage within minutes.
